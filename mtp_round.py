@@ -89,6 +89,10 @@ def main():
         "--ar-decode-seconds", type=float,
         help="Ordinary decode time for the same workload, in seconds.",
     )
+    parser.add_argument(
+        "--peak-memory", action="store_true",
+        help="Estimate peak GPU memory for this MTP configuration.",
+    )
     args = parser.parse_args()
 
     if args.ar_decode_seconds is not None and (
@@ -181,6 +185,9 @@ def main():
         if args.ar_decode_seconds is not None:
             speedup = args.ar_decode_seconds / decode_seconds
             print(f"Decode speedup over AR: {speedup:.4f}x")
+    if args.peak_memory:
+        timing_model.calc_time(mtp_num_guesses=args.num_guesses)
+
 
 if __name__ == "__main__":
     main()

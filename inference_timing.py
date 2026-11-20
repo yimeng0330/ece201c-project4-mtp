@@ -31,6 +31,7 @@ from simulate_inference_graph import DecodeSample, InferenceConfig, InferenceEng
 import llm_util
 import json
 from timing_model import CollectiveType, CommSpec, DirectionTiming, OperationTiming, OperationGroup
+from mtp_draft import estimate_mtp_memory
 
 def convert_prefix(value: float) -> float:
     """Assign SI unit prefixes to numerical values."""
@@ -727,7 +728,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
 
 
 
-    def calc_time(self) -> Tuple[float, float]:
+    def calc_time(self, *, mtp_num_guesses: int = 0) -> Tuple[float, float]:
         batch_size = self._effective_transformer_batch()
         vocab_size = self.vocab_size
         hidden_dim = self.hidden_dim
@@ -741,6 +742,26 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
         total_energy = 0.0
         prefill_peak_gb = 0.0
         mem_estimator = MemoryEstimator(self)
+        verify_query_tokens = mtp_num_guesses + 1
+        decode_context_len = self.seq_len + mtp_num_guesses
+
+        def add_mtp_memory(memory_data, context_length):
+            if mtp_num_guesses == 0:
+                return
+
+            extra = estimate_mtp_memory(
+                num_guesses=mtp_num_guesses,
+                batch_size=batch_size,
+                context_length=context_length,
+                hidden_dim=hidden_dim,
+                intermediate_size=intermediate_size,
+                num_heads=num_heads,
+                kv_heads=kv_heads,
+                bytes_per_param=self.precision.parameters,
+                bytes_per_kv=self.precision.kv_cache,
+            )
+            device_bytes = memory_data["extra_static_bytes_per_device"]
+            device_bytes[0] = device_bytes.get(0, 0.0) + extra["total_bytes"]
 
         if prefill_len <= 0:
             print("Skipping prefill")
@@ -876,6 +897,7 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
                 seq_len=prefill_len,
                 kv_cache_tokens=0 if getattr(self, "disable_kv_cache", False) else prefill_len,
             )
+            add_mtp_memory(prefill_memory_data, prefill_len)
             prefill_root = dispatcher.build_flattened_root_for_memory()
             _, prefill_peak_gb = mem_estimator.simulate_peak(
                 prefill_root,
@@ -889,14 +911,14 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             decode_gemm_shapes = llm_util.process_decode_gemm_shapes(
                 self,
                 batch_size=batch_size,
-                current_seq_len=self.seq_len,
+                current_seq_len=decode_context_len,
                 d_model=hidden_dim,
                 num_heads=num_heads,
                 kv_heads=kv_heads,
                 intermediate_size=self.moe_intermediate_size if self.use_moe else intermediate_size,
                 vocab_size=vocab_size,
                 model_type=self.model_type,
-                query_tokens=1,  # H2: tokens per decode call for the decode memory peak
+                query_tokens=verify_query_tokens,
             )
             (
                 decode_pipeline_graph,
@@ -912,9 +934,9 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
                 decode_interconnect_params,
             ), _ = self.prepare_decode_graphs(
                 batch_size=batch_size,
-                total_seq_len=self.seq_len,
+                total_seq_len=decode_context_len,
                 gemm_shapes=decode_gemm_shapes,
-                query_tokens=1,
+                query_tokens=verify_query_tokens,
             )
             decode_dispatcher = LLMExecutionDispatcher(
                 time_calc=self,
@@ -932,10 +954,11 @@ class TimeCalculationLLMInference(TimeCalculationLLM):
             decode_memory_data = mem_estimator.build_memory_data(
                 mode="inference",
                 batch_size=batch_size,
-                seq_len=1,
+                seq_len=verify_query_tokens,
                 gemm_shapes=decode_gemm_shapes,
-                kv_cache_tokens=self.seq_len,
+                kv_cache_tokens=decode_context_len,
             )
+            add_mtp_memory(decode_memory_data, decode_context_len)
             original_pipeline_graph = self.pipeline_graph
             try:
                 self.pipeline_graph = decode_pipeline_graph
