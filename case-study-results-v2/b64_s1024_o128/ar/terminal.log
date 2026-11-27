@@ -1,0 +1,32 @@
+[decode] sample step 0: seq_len=1025, time=0.0210s
+[decode] sample step 127: seq_len=1152, time=0.0217s
+[decode] integration segment 0->127: width=127, midpoint=0.0213s, contribution=2.7111s
+[decode] total interpolated decode time: 2.7321s, energy: 2.5691J from 2 samples
+[prefill] time: 3.5680s, [decode] time: 2.7321s, [total] time: 6.3001s
+[kv-cache] prefill_store=9.0 GiB, decode_store=1.1 GiB, decode_fetch=1.2 TiB
+[prefill] energy: 7.40J, energy/tok: 112.96µJ [decode] energy: 2.57J, energy/tok: 313.61µJ [total] energy: 9.97J, energy/tok: 135.25µJ
+
+
+============================================================
+TOPOLOGY/NETWORK
+============================================================
+Parallelisms: tp:1, cp:1, ep:1, pp:1, dp:1
+Network Topology [dims=3]
+  • dim0 torus2d_tp : tp 1 × cp 1 × ep 1 ⇒ size 1
+  • dim1 inter_torus_infiniband : pp 1 × dp 1 ⇒ size 1
+  • dim2 inter_torus_infiniband_dp : (none) ⇒ size 1
+  replica_count: 1 (throughput-only)
+  => aggregate = 1 GPUs per modeled replica
+  => effective total GPUs = 1
+============================================================
+RESULTS
+============================================================
+LLM inference time: 6.30s (mode=analytical)
+LLM time to first token: 3.59s
+Decode sequences/s: start=47.52, mid(token 64)=46.84, end=46.19
+Aggregate decode throughput tok/s (batch=64, replica_count=1): start=3041.22, mid(token 64)=2997.72, end=2956.10
+LLM inference results written to output\LLM\LLM_inference_results.txt
+============================================================
+RAPID-LLM wall-clock time: 81.41s
+
+

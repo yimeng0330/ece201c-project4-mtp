@@ -1,0 +1,17 @@
+{
+  "batch": 32,
+  "prompt_tokens": 2048,
+  "output_tokens": 128,
+  "depth": 4,
+  "query_tokens": 5,
+  "acceptance": 0.3,
+  "expected_tokens_per_round": 1.4251,
+  "first_round_ms": 28.835354151035894,
+  "last_round_ms": 29.25981125161888,
+  "ar_seconds": 2.4567,
+  "decode_seconds": 2.617428480283891,
+  "ms_per_token": 20.4486600022179,
+  "aggregate_tokens_per_second": 1564.8947166478988,
+  "speedup_over_ar": 0.9385929810519757,
+  "timing_method": "RAPID-LLM round endpoints with the existing expected_decode_seconds model"
+}

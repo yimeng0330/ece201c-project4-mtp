@@ -1,0 +1,12 @@
+[decode] sample step 0: seq_len=1028, time=0.0149s
+Batch: 16
+Cached positions before verification: 1024
+Draft time: 3.1786 ms
+Verification time: 14.8821 ms
+Round time: 18.0607 ms
+Expected output tokens per round: 2.9520
+Approximate latency: 6.1181 ms/token
+[decode] sample step 127: seq_len=1155, time=0.0151s
+Expected MTP decode time: 0.7949 s
+Average MTP decode latency: 6.2100 ms/token
+Decode speedup over AR: 2.3273x
