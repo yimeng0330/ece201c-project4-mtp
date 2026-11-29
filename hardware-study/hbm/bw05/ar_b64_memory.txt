@@ -1,0 +1,6 @@
+Simulation mode: inference
+Hardware memory capacity (per gpu): 80.00 GiB
+Prefill peak memory usage (per gpu): 69.23 GiB
+Final decode peak memory usage (per gpu): 33.34 GiB
+Max peak memory usage (per gpu): 69.23 GiB
+Remaining memory headroom: 10.77 GiB
